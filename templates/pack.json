@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "slug": "your-paper",
+  "paper": {
+    "title": "Replace with the exact paper title",
+    "short_title": "Short paper name",
+    "authors": ["Replace with author names"],
+    "venue": "Replace with venue and year",
+    "version": "Replace with the exact version or publication date"
+  },
+  "sources": [
+    {"id": "paper", "label": "Replace with the primary paper source", "url": "https://example.org/replace-with-paper-url"}
+  ],
+  "prerequisites": ["Replace with assumed background."],
+  "reading_map": [
+    {"location": "Replace with a verified section", "goal": "Replace with a concrete reading goal."}
+  ],
+  "diagnostics": [
+    {"prompt": "Replace with a prerequisite check.", "expected": "Replace with an expected answer.", "remediation": "Replace with a small prerequisite exercise."}
+  ],
+  "questions": [
+    {
+      "id": "Q01", "tier": "core", "title": "Replace with a question title", "skill": "Replace with a specific ability", "minutes": 5, "mode": "Closed book", "answer_lines": 7,
+      "source_refs": [{"source": "paper", "location": "Replace with a verified source location"}],
+      "prompt": ["Replace with a source-grounded question."],
+      "solution": ["Replace with a checked suggested answer."],
+      "checkpoints": ["First scoring criterion", "Second scoring criterion", "Third scoring criterion", "Fourth scoring criterion"],
+      "hints": ["A small nonspoiling hint.", "A more targeted hint."],
+      "follow_up": "Replace with a deeper follow-up.",
+      "retest": "Replace with a changed problem that tests the same idea."
+    }
+  ],
+  "oral_rounds": [
+    {"title": "Replace with a discussion focus", "minutes": 4, "prompt": "Replace with an oral question.", "strong_follow_up": "Replace with a deeper probe.", "rescue_question": "Replace with a smaller diagnostic question.", "criteria": "Replace with what a strong answer should explain."}
+  ],
+  "retests": ["Replace with a synthesis retest.", "Replace with a quantitative or mechanistic retest.", "Replace with a transfer retest."],
+  "retest_notes": ["Replace with an assessment note.", "Replace with a checked calculation or assessment note.", "Replace with an assessment note for acceptable alternatives."],
+  "attribution": "Replace with attribution to the paper's authors, source license where verified, and a clear distinction between source claims and original study exercises."
+}
