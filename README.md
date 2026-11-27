@@ -2,6 +2,18 @@
 
 English study packs for reading, explaining, testing, and extending research papers. Each pack produces a printable learner workbook and a separate tutor guide, with an adaptive live Q&A prompt.
 
+## Short on time: UniSkill essentials
+
+Use this continuation after completing the original Q01-Q02. Four consolidated questions take about **20 minutes**, with an **optional 5-minute Q&A**. Answer in bullets or a diagram. Feedback should identify one important correction and move on; further follow-ups are optional.
+
+- [Short workbook PDF](papers/uniskill-compact/output/uniskill-compact-workbook.pdf)
+- [Short answer guide PDF](papers/uniskill-compact/output/uniskill-compact-tutor-guide.pdf)
+- [Editable compact pack](papers/uniskill-compact/pack.json)
+
+The four questions cover the pipeline, representation mechanism, one quantitative result, and one testable research extension. Gaussian derivations, detailed horizon indexing, additional ablations, and repeated oral retests are left for the full pack.
+
+Rebuild with `make pdf PACK=papers/uniskill-compact/pack.json`. A pack with `"layout": "compact"` uses the shorter PDF layout. GitHub Actions builds both packs.
+
 ## Start with UniSkill
 
 **UniSkill: Imitating Human Videos via Cross-Embodiment Skill Representations**  

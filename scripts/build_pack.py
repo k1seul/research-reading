@@ -46,6 +46,10 @@ def validate_pack(pack):
         raise PackError("schema_version must be 1")
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", pack.get("slug", "")):
         raise PackError("slug must contain lowercase words separated by hyphens")
+    if pack.get("layout", "full") not in ("full", "compact"):
+        raise PackError("layout must be full or compact")
+    if "session_note" in pack:
+        require_text(pack["session_note"], "session_note")
     paper = pack.get("paper", {})
     require_record(paper, "paper")
     for key in ("title", "short_title", "venue", "version"):
@@ -234,6 +238,7 @@ def build_pdfs(pack, out_dir, audience="all"):
     core_time = sum(q["minutes"] for q in core)
     oral_time = sum(item["minutes"] for item in pack["oral_rounds"])
     total = 5 + core_time + oral_time + 10
+    compact = pack.get("layout") == "compact"
 
     def footer(canvas, doc):
         canvas.saveState()
@@ -319,16 +324,19 @@ def build_pdfs(pack, out_dir, audience="all"):
                   p(refs(q), "SmallText")]
         if guide:
             result += [p(text) for text in q["solution"]]
-            result += [rich("1 point each:", " / ".join(q["checkpoints"]), "SmallText"),
-                       rich("Hint 1:", q["hints"][0], "SmallText"),
-                       rich("Hint 2:", q["hints"][1], "SmallText"),
-                       rich("Probe:", q["follow_up"], "SmallText"),
-                       rich("Retest:", q["retest"], "SmallText")]
+            result += [rich("1 point each:", " / ".join(q["checkpoints"]), "SmallText")]
+            if not compact:
+                result += [rich("Hint 1:", q["hints"][0], "SmallText"),
+                           rich("Hint 2:", q["hints"][1], "SmallText"),
+                           rich("Probe:", q["follow_up"], "SmallText"),
+                           rich("Retest:", q["retest"], "SmallText")]
         else:
             result += [p(text) for text in q["prompt"]]
             if "table" in q:
                 result += [table(q["table"]["headers"], q["table"]["rows"]), Spacer(1, 5)]
-            lines = max(9, q.get("answer_lines", 6)) if "table" in q else q.get("answer_lines", 6)
+            lines = q.get("answer_lines", 6)
+            if "table" in q and not compact:
+                lines = max(9, lines)
             result += [WritingLines(lines), Spacer(1, 5),
                        p("Confidence 0-100%: ______   Help H0 / H1 / H2 / S: ______", "SmallText")]
         return KeepTogether(result + [Spacer(1, 16)])
@@ -396,6 +404,32 @@ def build_pdfs(pack, out_dir, audience="all"):
                    p("On a later reattempt, use a fresh variant without opening the guide.", "SmallText")]
         return result
 
+    def compact_story(guide):
+        result = []
+        questions = core + stretch
+        for start in range(0, len(questions), 2):
+            if start:
+                result.append(PageBreak())
+            result += heading(pack["paper"]["short_title"] + " / " +
+                              ("Short answer guide" if guide else "Essential questions"),
+                              f"{core_time} min core / Optional {oral_time} min Q&A")
+            if not start:
+                result += [p(pack.get("session_note", "Answer the core questions in concise bullets."), "SmallText")]
+                if guide:
+                    result += [p("Use after an attempt. Give one brief correction, then move on. Follow-ups and rewrites are optional; reserve discussion for the learner's most important gap.", "SmallText")]
+                else:
+                    result += [p("Use bullets or a diagram. Suggested time limits are flexible. Check the guide after your attempt.", "SmallText")]
+                result.append(Spacer(1, 5))
+            for item in questions[start:start+2]:
+                result.append(question(item, guide))
+        result += [p(f"Optional {oral_time}-minute Q&A: choose one uncertain answer or bring one question. One deeper follow-up is enough.", "SmallText"),
+                   p("Source: " + pack["paper"]["title"] + ". " + pack["paper"]["venue"] + ".", "SmallText"),
+                   p(", ".join(pack["paper"]["authors"]), "SmallText")]
+        source = pack["sources"][0]
+        result += [p(source["url"], "SmallText"),
+                   p(pack["paper"]["version"] + ". Original study exercises; proposed experiments are new work.", "SmallText")]
+        return result
+
     created = []
     for guide in ([False, True] if audience == "all" else [audience == "tutor"]):
         suffix = "tutor-guide" if guide else "workbook"
@@ -405,14 +439,17 @@ def build_pdfs(pack, out_dir, audience="all"):
                                 title=f"{pack['paper']['short_title']} - {suffix}",
                                 author="Research Reading", invariant=1)
         doc.audience_label = "TUTOR GUIDE" if guide else "LEARNER WORKBOOK"
-        story = cover(guide) + [PageBreak()] + preparation(guide)
-        story += question_pages(core, guide, "Core problems")
-        if stretch:
-            story += question_pages(stretch, guide, "Optional stretch problems")
-        story += [PageBreak(), *oral_page(guide), PageBreak(), *repair_page(guide),
-                  PageBreak(), *heading("Sources and version", "Trace every claim"), *sources_block(),
-                  Spacer(1, 12), p("Notation", "QuestionTitle"),
-                  p("Equations use plain-text notation for portable printing: subscripts use underscores, vectors use descriptive names, and sums or expectations are written explicitly. A locally introduced assumption is labeled as an exercise assumption.", "SmallText")]
+        if compact:
+            story = compact_story(guide)
+        else:
+            story = cover(guide) + [PageBreak()] + preparation(guide)
+            story += question_pages(core, guide, "Core problems")
+            if stretch:
+                story += question_pages(stretch, guide, "Optional stretch problems")
+            story += [PageBreak(), *oral_page(guide), PageBreak(), *repair_page(guide),
+                      PageBreak(), *heading("Sources and version", "Trace every claim"), *sources_block(),
+                      Spacer(1, 12), p("Notation", "QuestionTitle"),
+                      p("Equations use plain-text notation for portable printing: subscripts use underscores, vectors use descriptive names, and sums or expectations are written explicitly. A locally introduced assumption is labeled as an exercise assumption.", "SmallText")]
         doc.build(story, onFirstPage=footer, onLaterPages=footer)
         created.append(path)
     return created

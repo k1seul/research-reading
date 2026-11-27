@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "slug": "uniskill-compact",
+  "paper": {
+    "title": "UniSkill: Imitating Human Videos via Cross-Embodiment Skill Representations",
+    "short_title": "UniSkill",
+    "authors": [
+      "Hanjung Kim",
+      "Jaehyun Kang",
+      "Hyolim Kang",
+      "Meedeum Cho",
+      "Seon Joo Kim",
+      "Youngwoon Lee"
+    ],
+    "venue": "CoRL 2025 / PMLR 305:4269-4294",
+    "version": "Exercises reference arXiv:2505.08787v4, 20 September 2025"
+  },
+  "sources": [
+    {
+      "id": "paper",
+      "label": "Versioned paper, including appendices (arXiv v4)",
+      "url": "https://arxiv.org/html/2505.08787v4"
+    },
+    {
+      "id": "proceedings",
+      "label": "Official CoRL 2025 publication and bibliographic record",
+      "url": "https://proceedings.mlr.press/v305/kim25d.html"
+    },
+    {
+      "id": "project",
+      "label": "Authors' project page and qualitative demonstrations",
+      "url": "https://kimhanjung.github.io/UniSkill/"
+    }
+  ],
+  "prerequisites": [
+    "Basic neural-network training, frozen parameters, and conditional prediction.",
+    "Behavioral cloning, probability, and squared-error loss; Q06 includes a labeled Gaussian exercise assumption.",
+    "Reading ablation tables and distinguishing percentage points from relative percentage changes."
+  ],
+  "reading_map": [
+    {
+      "location": "Secs. 1 and 3.1",
+      "goal": "State the transfer problem and separate the two training datasets."
+    },
+    {
+      "location": "Sec. 3.2; Fig. 2",
+      "goal": "Reconstruct ISD/FSD inputs, outputs, and the information bottleneck."
+    },
+    {
+      "location": "Sec. 3.3; App. C.2-C.3",
+      "goal": "Trace supervision, frozen modules, and the policy's action chunk."
+    },
+    {
+      "location": "Sec. 4.1; Tables 1 and 4",
+      "goal": "Read the prompt domain, comparison conditions, and per-task failures."
+    },
+    {
+      "location": "App. A.5, Table 6; Sec. 6",
+      "goal": "Evaluate ablations and identify limitations worth testing."
+    },
+    {
+      "location": "App. C.1; App. A.2, Fig. 9",
+      "goal": "Check inference indexing and compare direct skills with generated goals."
+    }
+  ],
+  "diagnostics": [
+    {
+      "prompt": "What does a behavioral-cloning policy learn from an observation-action dataset?",
+      "expected": "A conditional action predictor fitted to demonstrated robot actions; it is not a reward-maximizing policy by definition.",
+      "remediation": "Write one observation-action pair and describe a supervised prediction error."
+    },
+    {
+      "prompt": "How can an encoder and decoder learn from observations without manually assigned task labels?",
+      "expected": "A reconstruction or prediction target can come from the observations themselves; no semantic task labels does not mean no learning signal.",
+      "remediation": "Describe an autoencoder or predict the next item in a sequence."
+    },
+    {
+      "prompt": "A success rate rises from 0.40 to 0.50. Give the change in percentage points and the relative percentage increase.",
+      "expected": "10 percentage points; (0.50 - 0.40) / 0.40 = 25% relative increase.",
+      "remediation": "Separate new minus old from (new minus old) divided by old."
+    }
+  ],
+  "questions": [
+    {
+      "id": "C1",
+      "tier": "core",
+      "title": "Reconstruct the pipeline",
+      "skill": "Mechanistic understanding",
+      "minutes": 4,
+      "mode": "Closed book",
+      "answer_lines": 7,
+      "source_refs": [
+        {
+          "source": "paper",
+          "location": "Fig. 2; Secs. 3.2-3.4; App. C.2"
+        }
+      ],
+      "prompt": [
+        "Sketch representation pretraining, robot policy training, and video-prompt inference. Label the main inputs and outputs and which modules are updated or frozen. Is FSD needed for direct policy execution?"
+      ],
+      "solution": [
+        "In stage 1, ISD takes a temporal frame pair and yields z; FSD conditions on the current frame and z to model the future frame. FSD's training signal updates ISD as well. The pretrained monocular depth estimator remains frozen and provides intermediate predicted depth, rather than requiring a depth sensor.",
+        "In stage 2, frozen ISD extracts codes from robot videos and a skill-conditioned policy learns demonstrated robot actions. At deployment, frozen ISD extracts codes from the prompt and the policy uses those codes plus robot observations. Direct UniSkill does not need FSD to render images during this deployment path."
+      ],
+      "checkpoints": [
+        "Correct ISD/FSD interfaces",
+        "Joint representation-stage learning",
+        "Frozen ISD during policy training",
+        "Observation plus code at deployment; no FSD required"
+      ],
+      "hints": [
+        "Draw training paths separately from deployment paths.",
+        "InstructPix2Pix's language condition is replaced by a representation produced by ISD."
+      ],
+      "follow_up": "Why can a module be essential during training but absent from the deployed controller?",
+      "retest": "Identify the exact part of your diagram that would change for GCBC-U."
+    },
+    {
+      "id": "C2",
+      "tier": "core",
+      "title": "Explain the representation mechanism",
+      "skill": "Representation reasoning",
+      "minutes": 4,
+      "mode": "Open paper",
+      "answer_lines": 7,
+      "source_refs": [
+        {
+          "source": "paper",
+          "location": "Sec. 3.2; Eqs. (1)-(2); App. C.2"
+        }
+      ],
+      "prompt": [
+        "What reconstruction shortcut could produce a poor transferable code? Explain how a bottleneck and predicted depth help, and why accurate reconstruction still does not guarantee embodiment invariance."
+      ],
+      "solution": [
+        "A high-capacity code can carry the future image or other scene- and actor-specific details instead of reusable motion information. Conditioning the decoder on the present image supplies static context; a compact code encourages it to carry remaining changes. Predicted depth provides a geometric intermediate that may reduce reliance on appearance.",
+        "These are inductive biases, not a proof. A small code can still encode an actor identity, a background cue, or a dataset shortcut. Good reconstruction establishes predictive utility under the evaluated data distribution; transfer or conditional embodiment leakage needs separate testing."
+      ],
+      "checkpoints": [
+        "A concrete reconstruction shortcut",
+        "Bottleneck restricts what the code can carry",
+        "Predicted depth as an intermediate feature",
+        "Reconstruction is not a proof of invariance"
+      ],
+      "hints": [
+        "Imagine that z could contain a complete target image.",
+        "Even one bit can identify which of two actors appears in a dataset."
+      ],
+      "follow_up": "Could a representation encode both useful motion and embodiment identity while still transferring reasonably well?",
+      "retest": "Invent a dataset shortcut that would survive a low-dimensional bottleneck."
+    },
+    {
+      "id": "C3",
+      "tier": "core",
+      "title": "Interpret one result",
+      "skill": "Quantitative evidence",
+      "minutes": 6,
+      "mode": "Open paper",
+      "answer_lines": 5,
+      "source_refs": [
+        {
+          "source": "paper",
+          "location": "Table 1; Sec. 4.3"
+        }
+      ],
+      "prompt": [
+        "Table 1 evaluates LIBERO using robot prompts. For the two rows below, calculate the gain in percentage points and relative percent. Give one confound and one matched comparison that would test the contribution of human videos."
+      ],
+      "table": {
+        "headers": [
+          "Representation pretraining data",
+          "Average success"
+        ],
+        "rows": [
+          [
+            "DROID + other robot datasets",
+            "0.76"
+          ],
+          [
+            "Same robot data + human datasets",
+            "0.91"
+          ]
+        ]
+      },
+      "solution": [
+        "The gain is 0.15 = 15 percentage points. Relative to 0.76, the increase is 0.15/0.76, approximately 19.7%. These are LIBERO results with robot prompts; the human factor is pretraining data.",
+        "Dataset size and diversity also change, so this comparison does not isolate human embodiment alone. A proposed control matches sampled frame-pair count and training compute while comparing additional human against additional robot videos, using held-out evaluation and multiple runs."
+      ],
+      "checkpoints": [
+        "15 percentage points",
+        "Approximately 19.7% relative",
+        "A size or diversity confound",
+        "A relevant matched comparison"
+      ],
+      "hints": [
+        "Subtract first, then divide the difference by the earlier rate.",
+        "Adding human videos changes more than the actor type."
+      ],
+      "follow_up": "Would equal video counts ensure equal numbers of training frame pairs?",
+      "retest": "Recalculate the relative gain if the earlier rate were 0.60 and the new rate 0.75."
+    },
+    {
+      "id": "C4",
+      "tier": "core",
+      "title": "Turn a limitation into a test",
+      "skill": "Research design",
+      "minutes": 6,
+      "mode": "Open paper",
+      "answer_lines": 6,
+      "source_refs": [
+        {
+          "source": "paper",
+          "location": "Sec. 6; App. A.5; App. A.6.3"
+        }
+      ],
+      "prompt": [
+        "Choose one reported limitation: fixed skill duration, abrupt viewpoint changes, or dependence on robot-like motion prompts. Explain its failure mechanism, propose one improvement, and describe a matched held-out test with a metric and an outcome that would weaken your hypothesis. Label the proposal as new work."
+      ],
+      "solution": [
+        "One proposed experiment addresses timing mismatch: a fixed frame interval can encode too little or too much motion at different prompt speeds. Test an adaptive interval or progress estimator against the fixed-interval controller, holding policy data, compute, and evaluation tasks constant.",
+        "Sweep unseen prompt speeds and report task success, timing error, and prompt-level uncertainty. Include near-static clips and abrupt pauses as expected failure cases. An adaptive method that fails to improve held-out-speed success, or whose apparent benefit vanishes against a matched-compute fixed-window ensemble, would weaken the proposed mechanism. Other well-controlled proposals are valid; this is not a reported UniSkill result."
+      ],
+      "checkpoints": [
+        "Explains a pipeline-level failure mechanism",
+        "Defines an intervention and matched control",
+        "Specifies held-out factors and measurable outcomes",
+        "Names a falsifying outcome and labels new work"
+      ],
+      "hints": [
+        "Choose one failure mechanism and vary one factor first.",
+        "State a result that would make you abandon or revise your explanation."
+      ],
+      "follow_up": "How would you tell that the intervention fixed skill extraction rather than merely giving the policy more time?",
+      "retest": "Design a matched test for a different one of the three limitations."
+    }
+  ],
+  "oral_rounds": [
+    {
+      "title": "One useful discussion",
+      "minutes": 5,
+      "prompt": "Choose one uncertain answer or ask your most important question.",
+      "strong_follow_up": "Which result would change your explanation?",
+      "rescue_question": "Which single step remains unclear?",
+      "criteria": "Resolve one important gap; further follow-ups are optional."
+    }
+  ],
+  "retests": [
+    "Without the paper, reconstruct the three-stage pipeline and identify exactly where robot action labels enter.",
+    "A success rate changes from 0.30 to 0.42. Calculate both types of gain and name one causal claim that the numbers alone cannot support.",
+    "Choose a new demonstrator, scene, or speed shift. Predict a failure mechanism and propose one experiment that could disprove your explanation."
+  ],
+  "retest_notes": [
+    "Use Q01-Q03's criteria. Require the learner to place action labels in robot policy learning, not in video-only representation pretraining.",
+    "The gain is 12 percentage points and 40% relative. The rate change alone does not establish which component or data factor caused it.",
+    "Accept different designs. Require a specific mechanism, a matched control, an evaluation condition not used for tuning, and an outcome that would weaken the explanation."
+  ],
+  "attribution": "Original study questions, suggested answers, and proposed experiments prepared for this repository. Attribute the underlying UniSkill work to Hanjung Kim, Jaehyun Kang, Hyolim Kang, Meedeum Cho, Seon Joo Kim, and Youngwoon Lee. The referenced arXiv v4 page declares CC BY 4.0. No author endorsement is implied. The paper itself is linked rather than redistributed.",
+  "layout": "compact",
+  "session_note": "Q01-Q02 already covered: problem and supervision. Continue with C1-C4; concise bullet answers are enough.",
+  "consolidation_map": {
+    "Q01-Q02": "Already covered; no repeat",
+    "C1": [
+      "Q03"
+    ],
+    "C2": [
+      "Q05"
+    ],
+    "C3": [
+      "Q07",
+      "Q11"
+    ],
+    "C4": [
+      "Q10",
+      "Q12"
+    ],
+    "Deferred": [
+      "Q06",
+      "Q08",
+      "Q09",
+      "Q13",
+      "Q14",
+      "Q15",
+      "Q16",
+      "Q04"
+    ]
+  }
+}

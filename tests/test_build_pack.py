@@ -72,6 +72,23 @@ class StudyPackTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual([p.name for p in Path(tmp).glob("*.pdf")], ["uniskill-workbook.pdf"])
 
+    def test_compact_session_stays_short_and_keeps_answers_separate(self):
+        pack = builder.load_pack(ROOT / "papers/uniskill-compact/pack.json")
+        self.assertEqual(sum(q["minutes"] for q in pack["questions"]), 20)
+        with tempfile.TemporaryDirectory() as tmp:
+            files = builder.build_pdfs(pack, tmp)
+            texts = []
+            for file in files:
+                reader = PdfReader(file)
+                self.assertEqual(len(reader.pages), 2)
+                text = "\n".join(page.extract_text() for page in reader.pages)
+                texts.append(text)
+                for q in pack["questions"]:
+                    self.assertIn(q["id"] + " / " + q["title"], text)
+                self.assertNotIn("Readiness and source map", text)
+            self.assertNotIn("19.7%", texts[0])
+            self.assertIn("19.7%", texts[1])
+
 
 if __name__ == "__main__":
     unittest.main()
